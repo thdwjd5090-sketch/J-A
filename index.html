@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>심쿵 캘린더 & 지역 맞춤형 데이트 코스 플래너</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome (아이콘) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.preconnect">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Poor+Story&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #fdf6f6;
+        }
+        .fancy-font {
+            font-family: 'Poor Story', cursive;
+        }
+        /* 스크롤바 커스텀 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #fbcfe8;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #f472b6;
+        }
+        /* 애니메이션 효과 */
+        @keyframes pulse-pink {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .ai-glow {
+            animation: pulse-pink 2s infinite;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-gray-800 min-h-screen flex flex-col">
+
+    <!-- 헤더 -->
+    <header class="bg-white border-b border-pink-100 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <span class="text-3xl animate-bounce">📅</span>
+                <h1 class="text-2xl font-black text-pink-500 fancy-font tracking-wider">달콤 캘린더 데이트 플래너</h1>
+            </div>
+            <div class="flex items-center space-x-3">
+                <button onclick="openResetModal()" class="text-xs text-gray-500 hover:text-pink-500 flex items-center gap-1 transition">
+                    <i class="fa-solid fa-rotate-right"></i> 전체 초기화
+                </button>
+                <span class="bg-pink-100 text-pink-600 px-3 py-1 rounded-full text-xs font-bold hidden sm:inline-block">
+                    💕 날짜마다 가고 싶은 지역만 적으면 코스 자동 완성!
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- 왼쪽 패널: 지역 검색, 필터 및 맞춤 장소 추천 (5단) -->
+        <section class="lg:col-span-5 flex flex-col space-y-6">
+            
+            <!-- 1. 지역 탐색 카드 -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-pink-50">
+                <h2 class="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-map-pin text-pink-500"></i>
+                    주요 추천지역 탐색
+                </h2>
+                
+                <!-- 지역 입력 인풋 -->
+                <div class="relative mb-4">
+                    <input type="text" id="region-input" oninput="handleRegionChange()" value="성수" placeholder="예: 강남, 홍대, 성수, 제주, 부산, 대구..." class="w-full pl-10 pr-24 py-3 border border-pink-200 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-pink-300">
+                    <i class="fa-solid fa-magnifying-glass text-pink-400 absolute left-3.5 top-4"></i>
+                    <button onclick="searchRegionPlaces()" class="absolute right-2 top-2 bg-pink-500 text-white text-xs px-3 py-2 rounded-lg font-bold hover:bg-pink-600 transition">
+                        추천 장소 검색
+                    </button>
+                </div>
+
+                <!-- 추천 핫플레이스 지역 태그 -->
+                <div>
+                    <span class="block text-xs font-semibold text-gray-400 mb-2">🔥 실시간 인기 데이트 지역</span>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="selectQuickRegion('울산')" class="region-tag bg-pink-50 hover:bg-pink-100 text-pink-600 text-xs px-2.5 py-1 rounded-full font-bold transition">#울산</button>
+                        <button onclick="selectQuickRegion('부산')" class="region-tag bg-pink-50 hover:bg-pink-100 text-pink-600 text-xs px-2.5 py-1 rounded-full font-bold transition">#부산</button>
+                        <button onclick="selectQuickRegion('경남')" class="region-tag bg-pink-50 hover:bg-pink-100 text-pink-600 text-xs px-2.5 py-1 rounded-full font-bold transition">#경남</button>
+                        <button onclick="selectQuickRegion('경북')" class="region-tag bg-pink-50 hover:bg-pink-100 text-pink-600 text-xs px-2.5 py-1 rounded-full font-bold transition">#경북</button>
+                        <button onclick="selectQuickRegion('성수')" class="region-tag bg-pink-500 text-white text-xs px-2.5 py-1 rounded-full font-bold transition">#성수/서울숲</button>
+                        <button onclick="selectQuickRegion('홍대')" class="region-tag bg-pink-50 hover:bg-pink-100 text-pink-600 text-xs px-2.5 py-1 rounded-full font-bold transition">#홍대/연남</button>
+                        <button onclick="selectQuickRegion('잠실')" class="region-tag bg-pink-50 hover:bg-pink-100 text-pink-600 text-xs px-2.5 py-1 rounded-full font-bold transition">#잠실</button>
+                        <button onclick="selectQuickRegion('제주')" class="region-tag bg-pink-50 hover:bg-pink-100 text-pink-600 text-xs px-2.5 py-1 rounded-full font-bold transition">#제주</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 스타일 세부 설정 필터 -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-pink-50">
+                <h2 class="text-base font-bold text-gray-900 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-pink-500"></i>
+                    상세 취향 필터
+                </h2>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- 분위기 -->
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-400 mb-1.5">원하는 무드</label>
+                        <select id="mood-filter" onchange="generateRecommendations()" class="w-full text-xs bg-gray-50 border border-gray-200 p-2 rounded-xl focus:outline-none focus:ring-1 focus:ring-pink-300 font-bold text-gray-700">
+                            <option value="all">🌟 전체 분위기</option>
+                            <option value="romantic">✨ 로맨틱 데이트</option>
+                            <option value="active">🏃 활기찬 액티브</option>
+                            <option value="healing">☕ 아늑한 힐링/카페</option>
+                        </select>
+                    </div>
+
+                    <!-- 예산 -->
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-400 mb-1.5">최대 비용 범위</label>
+                        <select id="budget-filter" onchange="generateRecommendations()" class="w-full text-xs bg-gray-50 border border-gray-200 p-2 rounded-xl focus:outline-none focus:ring-1 focus:ring-pink-300 font-bold text-gray-700">
+                            <option value="all">💎 상관없음 (전체)</option>
+                            <option value="cheap">🌱 가성비 (5만 이하)</option>
+                            <option value="mid">🍕 무난함 (10만 내외)</option>
+                            <option value="expensive">💎 럭셔리 (15만 이상)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. 실시간 검색 추천 장소 리스트 -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-pink-50 flex-grow flex flex-col min-h-[400px]">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles text-pink-500"></i>
+                        <span id="target-region-title" class="text-pink-600 font-black">성수</span> 추천 리스트
+                    </h3>
+                    <span id="recommend-count" class="text-xs bg-pink-100 text-pink-600 px-2 py-1 rounded-full font-bold">0개 발견</span>
+                </div>
+
+                <!-- 추천 목록 스크롤 영역 -->
+                <div id="recommendation-list" class="space-y-3 overflow-y-auto max-h-[380px] flex-grow pr-1">
+                    <!-- 동적 생성됨 -->
+                </div>
+
+                <!-- 직접 커스텀 추가 -->
+                <div class="border-t border-dashed border-gray-100 pt-4 mt-4">
+                    <h4 class="text-xs font-bold text-gray-400 mb-2">가고 싶은 곳이 여기 없나요? 직접 등록하기!</h4>
+                    <div class="grid grid-cols-2 gap-2 mb-2">
+                        <input type="text" id="custom-name" placeholder="장소명 (예: 맛집 파스타)" class="px-3 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none font-bold">
+                        <select id="custom-category" class="px-3 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none text-gray-600 font-bold">
+                            <option value="🍽️ 식사">🍽️ 식사</option>
+                            <option value="☕ 카페">☕ 카페</option>
+                            <option value="🎬 문화/체험">🎬 문화/체험</option>
+                            <option value="🌳 산책/풍경">🌳 산책/풍경</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <input type="number" id="custom-cost" placeholder="예상비용(원)" class="col-span-2 px-3 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none font-bold">
+                        <button onclick="addCustomPlace()" class="bg-pink-500 text-white font-bold rounded-lg text-xs hover:bg-pink-600 transition">직접 추가</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 오른쪽 패널: 캘린더 & 내 데이트 타임라인 (7단) -->
+        <section class="lg:col-span-7 flex flex-col space-y-6">
+            
+            <!-- 1. 인터랙티브 데이트 달력 -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-pink-50">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-base font-bold text-gray-900 flex items-center gap-2">
+                        <i class="fa-regular fa-calendar-days text-pink-500"></i>
+                        언제 만나시나요? (날짜별 개별 코스 설계)
+                    </h2>
+                    <div class="flex items-center gap-1">
+                        <button onclick="prevMonth()" class="p-1 hover:bg-gray-100 rounded text-gray-600"><i class="fa-solid fa-chevron-left text-xs"></i></button>
+                        <span id="calendar-month-year" class="text-sm font-black text-gray-700">2026년 06월</span>
+                        <button onclick="nextMonth()" class="p-1 hover:bg-gray-100 rounded text-gray-600"><i class="fa-solid fa-chevron-right text-xs"></i></button>
+                    </div>
+                </div>
+
+                <!-- 달력 그리드 -->
+                <div class="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-gray-500 mb-2 border-b border-gray-100 pb-2">
+                    <div class="text-red-400">일</div>
+                    <div>월</div>
+                    <div>화</div>
+                    <div>수</div>
+                    <div>목</div>
+                    <div>금</div>
+                    <div class="text-blue-400">토</div>
+                </div>
+                <div id="calendar-days" class="grid grid-cols-7 gap-1 text-center">
+                    <!-- 자바스크립트로 일 동적 삽입 -->
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-dashed border-pink-100 flex items-center justify-between">
+                    <div class="flex items-center gap-1.5">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full bg-pink-500"></span>
+                        <span class="text-xs text-gray-500 font-medium">선택된 데이트일:</span>
+                        <span id="selected-date-display" class="text-xs font-black text-pink-600 bg-pink-50 px-2 py-0.5 rounded-md">2026-06-25</span>
+                    </div>
+                    <span class="text-[10px] text-gray-400">날짜를 눌러 하루 단위로 일정을 교환 및 확인하세요</span>
+                </div>
+            </div>
+
+            <!-- 코스 타이틀 설정 -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-pink-50">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex-grow">
+                        <label class="block text-xs text-gray-400 font-bold mb-1">우리만의 데이트 코스 별칭</label>
+                        <input type="text" id="course-title" value="행복 가득 시그니처 하루 코스 💕" class="text-xl font-bold text-gray-800 border-b border-dashed border-pink-200 focus:border-pink-500 outline-none pb-1 w-full bg-transparent">
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="copyToClipboard()" class="bg-pink-50 text-pink-600 hover:bg-pink-100 px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5">
+                            <i class="fa-regular fa-copy"></i> 코스 복사
+                        </button>
+                        <button onclick="openShareModal()" class="bg-pink-500 text-white hover:bg-pink-600 px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-share-nodes"></i> 공유 카드
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 데이트 타임라인 구성 -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-pink-50 flex-grow flex flex-col min-h-[420px]">
+                
+                <!-- 일자별 갈 지역 설정 및 AI 원클릭 추천 헤더 -->
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 border-b border-gray-100 pb-4">
+                    <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                        <i class="fa-solid fa-clock text-pink-500"></i>
+                        <span id="timeline-date-title" class="text-pink-600">2026-06-25</span> 데이트 코스 라인업
+                    </h3>
+                    
+                    <!-- AI 자동 코스 생성 인풋 영역 -->
+                    <div class="flex items-center gap-2 bg-pink-50/50 p-2 rounded-xl border border-pink-100">
+                        <span class="text-xs text-pink-700 font-extrabold flex items-center gap-1">
+                            <i class="fa-solid fa-location-dot"></i> 오늘 가고픈 지역은?
+                        </span>
+                        <input type="text" id="target-region-for-date" oninput="saveCurrentDateRegion()" placeholder="예: 울산, 성수, 경주..." class="w-24 px-2 py-1 text-xs font-black border border-pink-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-pink-400">
+                        <button onclick="autoGenerateCourseByAI()" class="ai-glow bg-gradient-to-r from-pink-500 to-rose-400 text-white text-[11px] px-2.5 py-1.5 rounded-lg font-bold shadow-md hover:from-pink-600 hover:to-rose-500 transition flex items-center gap-1">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> AI 자동 코스짜기
+                        </button>
+                    </div>
+                </div>
+
+                <!-- AI 코스 가이드 팁 메세지 상자 -->
+                <div id="ai-tip-box" class="hidden bg-purple-50 border border-purple-100 rounded-xl p-3 mb-4 flex items-start gap-2.5 animate-fade-in">
+                    <span class="text-lg">💡</span>
+                    <div>
+                        <p class="text-xs font-extrabold text-purple-700 font-sans">AI 큐레이터의 스마트 가이드</p>
+                        <p id="ai-tip-text" class="text-[11px] text-gray-600 mt-0.5 leading-relaxed">경로 구성을 최적의 동선과 시간대로 큐레이션 해드렸습니다!</p>
+                    </div>
+                </div>
+
+                <!-- 타임라인 빈 상태 안내 -->
+                <div id="timeline-empty" class="flex-grow flex flex-col items-center justify-center text-center py-12">
+                    <span class="text-5xl mb-4 animate-bounce">🗺️</span>
+                    <p class="text-gray-500 font-bold">아직 이 날짜에 등록된 장소가 없습니다!</p>
+                    <p class="text-gray-400 text-xs mt-2 leading-relaxed">
+                        오른쪽 상단에 가고 싶은 <span class="bg-pink-100 text-pink-600 px-1.5 py-0.5 rounded font-extrabold">지역</span>을 적고 <span class="bg-gradient-to-r from-pink-500 to-rose-400 text-white px-1.5 py-0.5 rounded font-extrabold">AI 자동 코스짜기</span>를 누르면,<br>
+                        AI 가 그 지역의 명소를 엄선하여 방문 시각과 동선까지 즉시 설계해 드려요!
+                    </p>
+                </div>
+
+                <!-- 타임라인 리스트 (Drag & Drop 가능) -->
+                <div id="timeline-list" class="space-y-4 flex-grow hidden">
+                    <!-- 동적 생성됨 -->
+                </div>
+
+                <!-- 데이트 요약 & 가상 동선 맵 -->
+                <div id="map-and-summary" class="mt-6 border-t border-gray-100 pt-6 hidden">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        
+                        <!-- 동선 프리뷰 (SVG Canvas로 시각화) -->
+                        <div class="bg-gray-50 rounded-xl p-3 border border-gray-100">
+                            <h4 class="text-xs font-bold text-gray-500 mb-2 flex items-center gap-1">
+                                <i class="fa-solid fa-route text-pink-500"></i> 동선 맵 시뮬레이터
+                            </h4>
+                            <div class="relative w-full h-32 bg-sky-50 rounded-lg overflow-hidden border border-sky-100 flex items-center justify-center">
+                                <svg id="route-map" class="w-full h-full absolute inset-0"></svg>
+                                <span class="absolute bottom-1 right-2 text-[9px] text-gray-400 bg-white/80 px-1 rounded font-semibold">※ 장소들의 이동 동선을 표현한 가상 지도맵</span>
+                            </div>
+                        </div>
+
+                        <!-- 영수증 / 예산 요약 -->
+                        <div class="bg-pink-50/50 rounded-xl p-4 border border-pink-100/50 flex flex-col justify-between">
+                            <div>
+                                <h4 class="text-xs font-bold text-pink-700 mb-2 flex items-center gap-1">
+                                    <i class="fa-solid fa-receipt"></i> 예상 코스 예산
+                                </h4>
+                                <div class="flex justify-between items-baseline mb-1">
+                                    <span class="text-sm text-gray-500">이날의 총비용</span>
+                                    <span id="total-cost" class="text-2xl font-black text-pink-600">0원</span>
+                                </div>
+                            </div>
+                            <div class="mt-2 text-[11px] text-gray-400 leading-relaxed border-t border-pink-100 pt-2">
+                                💡 달력에서 날짜를 바꾸면 해당 날짜에 구성된 코스 일정과 합산 비용이 자동으로 분리 계산됩니다.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- 공유 카드 모달 -->
+    <div id="share-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl relative animate-fade-in">
+            <button onclick="closeShareModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-xl">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            
+            <h3 class="text-lg font-bold text-center text-gray-800 mb-4">💌 소중한 사람에게 우리의 계획 공유</h3>
+            
+            <!-- 카드 프리뷰 이미지 영역 -->
+            <div id="capture-area" class="bg-gradient-to-tr from-pink-100 via-rose-50 to-amber-50 rounded-2xl p-5 border border-pink-100 shadow-inner">
+                <div class="text-center mb-4">
+                    <span class="text-3xl">🗓️✨</span>
+                    <h4 id="modal-card-date" class="text-xs font-bold text-pink-500 mt-1">2026년 06월 25일</h4>
+                    <h4 id="modal-card-title" class="text-lg font-black text-pink-600 fancy-font">데이트 코스</h4>
+                    <p class="text-[10px] text-gray-400">우리가 그리는 가장 달콤한 하루의 지도</p>
+                </div>
+                
+                <!-- 간이 일정 리스트 -->
+                <div id="modal-timeline-preview" class="space-y-2.5 my-4">
+                    <!-- 동적 생성 -->
+                </div>
+
+                <div class="border-t border-dashed border-pink-200 pt-3 flex justify-between items-center text-xs">
+                    <span class="text-gray-500 font-semibold">하루 총 합계 예산</span>
+                    <span id="modal-total-cost" class="font-black text-pink-600">0원</span>
+                </div>
+            </div>
+
+            <!-- 하단 액션 버튼 -->
+            <div class="grid grid-cols-2 gap-2 mt-4">
+                <button onclick="copyToClipboard(); closeShareModal();" class="bg-gray-100 text-gray-700 py-2.5 rounded-xl text-xs font-bold hover:bg-gray-200 transition">
+                    <i class="fa-regular fa-copy"></i> 텍스트 복사
+                </button>
+                <button onclick="saveAsImageMock()" class="bg-pink-500 text-white py-2.5 rounded-xl text-xs font-bold hover:bg-pink-600 transition">
+                    <i class="fa-solid fa-circle-check"></i> 저장 완료 알림
+                </button>
+            </div>
+            <p id="alert-msg" class="text-center text-xs text-pink-600 mt-2 font-medium hidden font-sans">클립보드에 완벽히 복사되었습니다!</p>
+        </div>
+    </div>
+
+    <!-- 커스텀 초기화 확인 모달 (브라우저 confirm() 완전 제거용) -->
+    <div id="reset-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-2xl max-w-xs w-full p-6 shadow-2xl relative animate-fade-in text-center">
+            <span class="text-4xl">⚠️</span>
+            <h3 class="text-base font-bold text-gray-800 mt-3">일정을 전부 초기화할까요?</h3>
+            <p class="text-xs text-gray-400 mt-1.5 leading-relaxed">지정되어 저장된 모든 날짜별 데이트 일정과 설정이 완전히 지워집니다.</p>
+            <div class="flex gap-2 mt-5 justify-center">
+                <button onclick="closeResetModal()" class="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg text-xs font-bold hover:bg-gray-200 transition">취소</button>
+                <button onclick="executeResetAll()" class="bg-rose-500 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-rose-600 transition">전체 삭제</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 푸시 알림 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white text-xs px-4 py-3 rounded-xl shadow-lg transition-all duration-300 opacity-0 pointer-events-none z-50 flex items-center gap-2">
+        <span id="toast-icon">✨</span> <span id="toast-text font-bold">알림 메세지</span>
+    </div>
+
+    <!-- 푸터 -->
+    <footer class="bg-white border-t border-pink-100 py-6 mt-12 text-center text-xs text-gray-400">
+        <p class="fancy-font text-sm text-pink-400 font-bold mb-1">캘린더로 조율하고 AI와 지도로 그리는 완벽한 동선</p>
+        <p>&copy; 2026 데이트 코스 메이커 Planner. All rights reserved.</p>
+    </footer>
+
+    <!-- 자바스크립트 로직 -->
+    <script>
+        // 기본 마스터 데이터 (주요 지역 핫플레이스 프리셋 풀)
+        const PRESET_PLACES = [
+            // 울산 데이트 코스 (울산)
+            { id: 701, name: "태화강 국가정원 은하수길", category: "🌳 산책/풍경", mood: "romantic", budget: "cheap", cost: 0, desc: "밤이 되면 대나무 숲길에 반짝이는 인공 은하수 불빛 아래서 속삭이는 밤산책", link: "https://map.kakao.com/?q=태화강국가정원+은하수길", region: "울산" },
+            { id: 702, name: "일산해수욕장 해안 조개구이", category: "🍽️ 식사", mood: "active", budget: "mid", cost: 48000, desc: "파도 소리를 BGM 삼아 연탄불에 치즈와 구워 먹는 신선한 가리비와 조개구이", link: "https://map.kakao.com/?q=일산해수욕장+조개구이", region: "울산" },
+            { id: 703, name: "간절곶 오션뷰 카페 & 등대", category: "☕ 카페", mood: "healing", budget: "cheap", cost: 16000, desc: "우리나라에서 동해 해가 가장 빨리 뜨는 빨간 우체통 끝의 초대형 오션뷰 베이커리 카페", link: "https://map.kakao.com/?q=간절곶+카페", region: "울산" },
+            { id: 704, name: "대왕암공원 출렁다리 하이킹", category: "🎬 문화/체험", mood: "active", budget: "cheap", cost: 0, desc: "울창한 1만 5천 그루 해송 숲을 헤치고 펼쳐지는 아찔한 동해 절벽 위 철제 출렁다리", link: "https://map.kakao.com/?q=대왕암공원+출렁다리", region: "울산" },
+            { id: 705, name: "슬도 등대 해안 둘레길 산책", category: "🌳 산책/풍경", mood: "healing", budget: "cheap", cost: 0, desc: "파도가 칠 때마다 거문고 소리가 난다는 슬도의 아기자기한 등대길과 노을 맛집 투어", link: "https://map.kakao.com/?q=슬도+등대", region: "울산" },
+            { id: 706, name: "삼산동 힙한 와인 감성 레스토랑", category: "🍽️ 식사", mood: "romantic", budget: "expensive", cost: 85000, desc: "울산 시내 최고 중심가에서 분위기 넘치는 조명과 스테이크, 와인 한 잔의 깊은 대화", link: "https://map.kakao.com/?q=삼산동+와인바", region: "울산" },
+            { id: 707, name: "영남알프스 작천정 계곡 카페", category: "☕ 카페", mood: "healing", budget: "cheap", cost: 15000, desc: "수려한 산세 아래 맑은 물소리와 따스한 햇볕을 즐기는 계곡 인근 한옥 베이커리", link: "https://map.kakao.com/?q=작천정+카페", region: "울산" },
+            { id: 708, name: "신불산 복합웰컴센터 케이블카", category: "🎬 문화/체험", mood: "active", budget: "mid", cost: 30000, desc: "힘든 등산 없이 케이블카를 타고 해발 1,000m 고지 은빛 억새평원을 구경하는 이색 코스", link: "https://map.kakao.com/?q=영남알프스+케이블카", region: "울산" },
+            { id: 709, name: "울산대공원 장미원 & 동물원 정원", category: "🌳 산책/풍경", mood: "romantic", budget: "cheap", cost: 4000, desc: "풍성하게 만발한 장미 정원을 구경하고 작고 귀여운 동물들과 눈인사를 나누는 가성비 탑 힐링지", link: "https://map.kakao.com/?q=울산대공원+장미원", region: "울산" },
+            { id: 710, name: "정자항/주전 몽돌해변 파도멍", category: "🌳 산책/풍경", mood: "healing", budget: "cheap", cost: 0, desc: "까만 조약돌 사이로 파도가 빠져나가며 자글자글 내는 보석 같은 소리를 듣는 자연 힐링", link: "https://map.kakao.com/?q=주전몽돌해변", region: "울산" },
+
+            // 부산 데이트 코스 (부산)
+            { id: 601, name: "광안리 민락 회타운 먹방", category: "🍽️ 식사", mood: "active", budget: "mid", cost: 45000, desc: "눈앞에서 뜬 싱싱한 회를 시원한 수변공원에서 바다바람과 즐기기", link: "https://map.kakao.com/?q=민락회타운", region: "부산" },
+            { id: 602, name: "광안대교 정면 오션뷰 루프탑", category: "☕ 카페", mood: "romantic", budget: "cheap", cost: 17000, desc: "푸른 바다의 파도 소리와 밤이 되면 켜지는 오색빛 광안대교 다리 조명 뷰", link: "https://map.kakao.com/?q=광안리오션뷰카페", region: "부산" },
+            { id: 603, name: "해운대 요트투어 선셋 크루즈", category: "🎬 문화/체험", mood: "romantic", budget: "expensive", cost: 60000, desc: "노을이 떨어지는 바다 위에서 인생샷 건지며 폭죽놀이 감상하기", link: "https://map.kakao.com/?q=수영만요트경기장", region: "부산" },
+            { id: 604, name: "부산 가야 밀면 & 만두 점심", category: "🍽️ 식사", mood: "healing", budget: "cheap", cost: 20000, desc: "살얼음 동동 띄운 매콤 새콤 육수와 속이 꽉 찬 수제 잎새만두의 시원한 조화", link: "https://map.kakao.com/?q=광안리밀면맛집", region: "부산" },
+            { id: 605, name: "해운대 블루라인파크 스카이캡슐", category: "🎬 문화/체험", mood: "romantic", budget: "mid", cost: 35000, desc: "알록달록 오밀조밀한 공중 캡슐 열차를 타고 미포에서 청사포까지 해안절벽 뷰 감상", link: "https://map.kakao.com/?q=해운대블루라인파크", region: "부산" },
+            { id: 606, name: "영도 흰여울문화마을 해안동굴", category: "🌳 산책/풍경", mood: "romantic", budget: "cheap", cost: 0, desc: "한국의 산토리니로 불리는 가파른 바닷가 절벽 골목을 거닐고 동굴 안 낭만 액자샷 찍기", link: "https://map.kakao.com/?q=흰여울문화마을", region: "부산" },
+            { id: 607, name: "기장 아홉산숲 대나무 힐링 트래킹", category: "🌳 산책/풍경", mood: "healing", budget: "cheap", cost: 10000, desc: "한 가문이 400년 가까이 가꿔온 울창한 맹종죽 대나무숲 터널을 지나며 마시는 맑은 피톤치드", link: "https://map.kakao.com/?q=기장아홉산숲", region: "부산" },
+            { id: 608, name: "전포 카페거리 아기자기 소품샵", category: "☕ 카페", mood: "active", budget: "cheap", cost: 20000, desc: "과거 공구상가 골목에서 젊은 감성의 성지로 거듭난 전포동 골목의 소품샵과 로스터리 카페 탐방", link: "https://map.kakao.com/?q=전포카페거리", region: "부산" },
+            { id: 609, name: "다대포 해수욕장 황금빛 낙조 산책", category: "🌳 산책/풍경", mood: "romantic", budget: "cheap", cost: 0, desc: "전국에서 일몰이 가장 아름다운 갯벌 생태 산책길과 화려한 다대포 꿈의 낙조분수쇼 관람", link: "https://map.kakao.com/?q=다대포해수욕장", region: "부산" },
+            { id: 610, name: "송도 해상케이블카 & 용궁구름다리", category: "🎬 문화/체험", mood: "active", budget: "mid", cost: 34000, desc: "바닥이 유리로 된 크리스탈 크루즈를 타고 바다 상공을 가르며 암남공원 무인도 다리 건너기", link: "https://map.kakao.com/?q=송도해상케이블카", region: "부산" },
+
+            // 경남 데이트 코스 (경남)
+            { id: 1201, name: "거제 바람의 언덕 & 신선대", category: "🌳 산책/풍경", mood: "romantic", budget: "cheap", cost: 0, desc: "바다가 불어주는 시원한 청량 바람 속에 거대한 풍차와 기암괴석 절벽 배경의 커플샷", link: "https://map.kakao.com/?q=거제바람의언덕", region: "경남" },
+            { id: 1202, name: "거제 이국적 성곽 매미성 포토존", category: "🌳 산책/풍경", mood: "romantic", budget: "cheap", cost: 0, desc: "태풍을 막기 위해 시민 한 분이 한 땀 한 땀 돌을 쌓아 만든 유럽 고성 분위기의 해안 성벽", link: "https://map.kakao.com/?q=매미성", region: "경남" },
+            { id: 1203, name: "통영 스카이라인 루지 익스트림", category: "🎬 문화/체험", mood: "active", budget: "mid", cost: 35000, desc: "특수 카트를 타고 가파른 곡선 트랙 위를 중력을 이용해 짜릿하게 질주하는 속도 레이싱", link: "https://map.kakao.com/?q=통영루지", region: "경남" },
+            { id: 1204, name: "남해 독일마을 슈바이네학센", category: "🍽️ 식사", mood: "active", budget: "mid", cost: 45000, desc: "이국적인 주황색 기와지붕 마을 정취 속에서 독일식 족발과 시원한 정통 수제 생맥주 다이닝", link: "https://map.kakao.com/?q=남해독일마을", region: "경남" },
+            { id: 1205, name: "창원 가로수길 이국적인 브런치 카페", category: "☕ 카페", mood: "healing", budget: "cheap", cost: 18000, desc: "길게 뻗은 메타세쿼이아 가로수길 아래 예쁜 주택들을 개조한 트렌디한 브런치 가든 카페", link: "https://map.kakao.com/?q=창원가로수길", region: "경남" },
+            { id: 1206, name: "김해 봉리단길 힙한 소품&카페거리", category: "☕ 카페", mood: "healing", budget: "cheap", cost: 15000, desc: "오래된 구도심 골목 구석구석에 숨은 감각적인 신진 디자이너 샵과 레트로 감성의 찻집 투어", link: "https://map.kakao.com/?q=김해봉리단길", region: "경남" },
+            { id: 1207, name: "진주성 & 남강 촉석루 밤산책", category: "🌳 산책/풍경", mood: "romantic", budget: "cheap", cost: 4000, desc: "물 위에 은은하게 빛나는 진주성 곽벽 야경 조명과 논개의 이야기가 깃든 역사 깊은 루각 정원", link: "https://map.kakao.com/?q=진주성+촉석루", region: "경남" },
+            { id: 1208, name: "통영 동피랑 벽화마을 꿀빵 먹방", category: "🎬 문화/체험", mood: "active", budget: "cheap", cost: 15000, desc: "화려하고 친근한 벽화 가득 골목길에서 통영 앞바다를 내려다보며 달콤한 꿀빵과 중앙시장 구경", link: "https://map.kakao.com/?q=동피랑벽화마을", region: "경남" },
+
+            // 경북 데이트 코스 (경북)
+            { id: 1001, name: "경주 황리단길 기와 뷰 카페 아덴", category: "☕ 카페", mood: "healing", budget: "cheap", cost: 15000, desc: "정갈한 한옥 기와지붕 라인이 수평선처럼 조화롭게 펼쳐지는 베이커리 명당", link: "https://map.kakao.com/?q=아덴황남점", region: "경북" },
+            { id: 1002, name: "경주 황리단길 감성 파스타 온천집", category: "🍽️ 식사", mood: "romantic", budget: "mid", cost: 38000, desc: "마당 온천 연못 정원이 예쁘고 정갈한 1인 온천식 샤브샤브 분위기 깡패 맛집", link: "https://map.kakao.com/?q=경주온천집", region: "경북" },
+            { id: 1003, name: "동궁과 월지 밤하늘 거울연못", category: "🌳 산책/풍경", mood: "romantic", budget: "cheap", cost: 6000, desc: "물 표면에 완벽한 거울처럼 데칼코마니로 반사되는 옛 신라 별궁 야경의 눈부신 절경", link: "https://map.kakao.com/?q=동궁과월지", region: "경북" },
+            { id: 1004, name: "경주 대릉원 포토존 & 첨성대", category: "🌳 산책/풍경", mood: "romantic", budget: "cheap", cost: 0, desc: "거대한 고분들 사이 목련 나무 아래서 찍는 웨딩 감성 커플 사진과 바람 부는 꽃밭 산책", link: "https://map.kakao.com/?q=대릉원", region: "경북" },
+            { id: 1005, name: "황리단길 단아한 한복 대여 체험", category: "🎬 문화/체험", mood: "active", budget: "mid", cost: 30000, desc: "전통 혹은 트렌디한 개량 한복을 맞춰 입고 한옥 골목길에서 인생 커플샷 남기기", link: "https://map.kakao.com/?q=황리단길한복대여", region: "경북" },
+            { id: 1006, name: "포항 환호공원 스페이스워크", category: "🎬 문화/체험", mood: "active", budget: "cheap", cost: 0, desc: "마치 롤러코스터 레일 위를 두 발로 걷는 듯 아찔한 고공 구름다리 스페이스워크 산책", link: "https://map.kakao.com/?q=포항스페이스워크", region: "경북" },
+            { id: 1007, name: "포항 영일대 해상누각 & 조개구이", category: "🍽️ 식사", mood: "active", budget: "mid", cost: 45000, desc: "바다 한가운데 우뚝 솟은 전통 정각을 구경하고 해안 포장마차에서 연탄불 조개구이에 한 잔", link: "https://map.kakao.com/?q=영일대해수욕장+조개구이", region: "경북" },
+            { id: 1008, name: "포항 구룡포 근대역사문화거리", category: "🌳 산책/풍경", mood: "healing", budget: "cheap", cost: 0, desc: "드라마 '동백꽃 필 무렵' 촬영지로 유명한 고즈넉한 일제강점기 가옥 골목과 가파른 계단 인증샷", link: "https://map.kakao.com/?q=구룡포근대문화역사거리", region: "경북" },
+
+            // 성수/서울숲 데이트 (성수)
+            { id: 101, name: "성수동 양식 다이닝", category: "🍽️ 식사", mood: "romantic", budget: "mid", cost: 38000, desc: "유니크한 노출 콘크리트 인테리어에 트러플 파스타 존맛탱집", link: "https://map.kakao.com/?q=성수동맛집", region: "성수" },
+            { id: 102, name: "성수 대형 루프탑 감성 카페", category: "☕ 카페", mood: "healing", budget: "cheap", cost: 16000, desc: "인더스트리얼 감성과 시그니처 크로플이 환상적인 디저트 카페", link: "https://map.kakao.com/?q=성수동카페", region: "성수" },
+            { id: 103, name: "서울숲 한적한 수목 돗자리 피크닉", category: "🌳 산책/풍경", mood: "healing", budget: "cheap", cost: 10000, desc: "돗자리를 펴고 나무 그늘 아래서 함께 귀를 기울이는 대화", link: "https://map.kakao.com/?q=서울숲", region: "성수" },
+            { id: 104, name: "디뮤지엄 미술 미디어전", category: "🎬 문화/체험", mood: "romantic", budget: "mid", cost: 30000, desc: "감성을 풍부하게 자극하는 현대 미술 및 사진 전시관람", link: "https://map.kakao.com/?q=디뮤지엄", region: "성수" },
+            { id: 105, name: "성수 실내 향수 공방 클래스", category: "🎬 문화/체험", mood: "romantic", budget: "expensive", cost: 70000, desc: "서로에게 가장 잘 어울릴 법한 특별한 향수 조향해 선물하기", link: "https://map.kakao.com/?q=성수향수공방", region: "성수" },
+
+            // 홍대/연남 데이트 (홍대)
+            { id: 201, name: "연남동 화덕피자&뇨끼 맛집", category: "🍽️ 식사", mood: "romantic", budget: "mid", cost: 36000, desc: "한옥 주택 개조로 고즈넉하고 예쁜 이탈리아 감성 식탁", link: "https://map.kakao.com/?q=연남동뇨끼", region: "홍대" },
+            { id: 202, name: "경의선 숲길 조용한 서점카페", category: "☕ 카페", mood: "healing", budget: "cheap", cost: 14000, desc: "책 냄새와 푸른 기찻길 풍경을 보며 에이드 한 잔의 여유", link: "https://map.kakao.com/?q=경의선숲길카페", region: "홍대" },
+            { id: 203, name: "홍대 짜릿한 랭킹 방탈출", category: "🎬 문화/체험", mood: "active", budget: "mid", cost: 44000, desc: "서로 협동하여 추리 자극 단서를 풀어내는 활동 데이트", link: "https://map.kakao.com/?q=홍대방탈출", region: "홍대" },
+
+            // 잠실/송리단길 데이트 (잠실)
+            { id: 301, name: "송리단길 마제소바 전문점", category: "🍽️ 식사", mood: "active", budget: "cheap", cost: 24000, desc: "노른자 톡 터뜨려 먹는 고소하고 진한 오리지널 일식 맛집", link: "https://map.kakao.com/?q=송리단길맛집", region: "잠실" },
+            { id: 302, name: "석촌호수 벚꽃/단풍 뷰 카페", category: "☕ 카페", mood: "romantic", budget: "cheap", cost: 15000, desc: "통창 너머로 호수공원 수채화 풍경이 내려다보이는 뷰맛집 카페", link: "https://map.kakao.com/?q=석촌호수카페", region: "잠실" },
+            { id: 303, name: "잠실 롯데월드 어드벤처", category: "🎬 문화/체험", mood: "active", budget: "expensive", cost: 85000, desc: "머리띠 맞춰 쓰고 하루 종일 신나게 스릴을 즐기는 놀이공원", link: "https://map.kakao.com/?q=롯데월드", region: "잠실" },
+
+            // 제주 애월 데이트 (제주)
+            { id: 1101, name: "애월 한담해안산책로", category: "🌳 산책/풍경", mood: "healing", budget: "cheap", cost: 0, desc: "투명한 에메랄드빛 바다 바로 옆 기암괴석 길을 따라 걷는 파도 소리 데이트", link: "https://map.kakao.com/?q=한담해안산책로", region: "제주" },
+            { id: 1102, name: "제주 감성 돌담 흑돼지 저녁", category: "🍽️ 식사", mood: "active", budget: "expensive", cost: 65000, desc: "감성 뿜뿜하는 돌담집 야외 정원에서 고사리와 멜젓에 찍어 먹는 고품격 흑돼지", link: "https://map.kakao.com/?q=애월흑돼지맛집", region: "제주" },
+            { id: 1103, name: "애월 통창 오션뷰 베이커리 카페", category: "☕ 카페", mood: "romantic", budget: "cheap", cost: 19000, desc: "수평선 너머로 붉게 타오르는 서쪽 노을을 감상하기에 가장 완벽한 카페", link: "https://map.kakao.com/?q=애월노을카페", region: "제주" },
+            { id: 1104, name: "제주 서부 애월 해안 투명카약", category: "🎬 문화/체험", mood: "active", budget: "mid", cost: 30000, desc: "바닥까지 훤히 보이는 투명 카약을 타고 제주 청정 바다를 항해하는 체험", link: "https://map.kakao.com/?q=애월투명카약", region: "제주" }
+        ];
+
+        // 앱 전역 상태
+        let currentYear = 2026;
+        let currentMonth = 5; // 0-indexed (5 = 6월)
+        let selectedDate = "2026-06-25"; // 기본 타깃 일자
+
+        // 일자별 방문 설정 지역 저장소 (키: 'YYYY-MM-DD', 값: '성수' 등)
+        let dateRegions = {
+            "2026-06-25": "성수"
+        };
+
+        // 일자별 데이트 타임라인 저장소 (키: 'YYYY-MM-DD', 값: [장소 객체 리스트])
+        let allTimelines = {
+            "2026-06-25": [
+                { id: 103, name: "서울숲 한적한 수목 돗자리 피크닉", category: "🌳 산책/풍경", mood: "healing", budget: "cheap", cost: 10000, desc: "돗자리를 펴고 나무 그늘 아래서 함께 대화", link: "https://map.kakao.com/?q=서울숲", region: "성수", time: "12:00" },
+                { id: 102, name: "성수 대형 루프탑 감성 카페", category: "☕ 카페", mood: "healing", budget: "cheap", cost: 16000, desc: "인더스트리얼 감성과 시그니처 디저트 디저트 카페", link: "https://map.kakao.com/?q=성수동카페", region: "성수", time: "14:30" },
+                { id: 101, name: "성수동 양식 다이닝", category: "🍽️ 식사", mood: "romantic", budget: "mid", cost: 38000, desc: "유니크한 레스토랑 인테리어에 트러플 파스타 존맛탱집", link: "https://map.kakao.com/?q=성수동맛집", region: "성수", time: "17:00" }
+            ]
+        };
+
+        // 드래그 앤 드롭용 공유 임시 객체
+        let dragSrcEl = null;
+
+        // 초기 시작 이벤트 바인딩
+        window.addEventListener('DOMContentLoaded', () => {
+            initCalendar();
+            loadDateSpecificRegion();
+            generateRecommendations();
+            updateTimelineUI();
+        });
+
+        // ================= 캘린더 핵심 로직 =================
+        function initCalendar() {
+            renderCalendar();
+            document.getElementById('selected-date-display').innerText = selectedDate;
+            document.getElementById('timeline-date-title').innerText = selectedDate;
+        }
+
+        // 달력 화면 드로잉
+        function renderCalendar() {
+            const daysContainer = document.getElementById('calendar-days');
+            const monthYearText = document.getElementById('calendar-month-year');
+            daysContainer.innerHTML = '';
+
+            monthYearText.innerText = `${currentYear}년 ${(currentMonth + 1).toString().padStart(2, '0')}월`;
+
+            const firstDayIndex = new Date(currentYear, currentMonth, 1).getDay();
+            const lastDate = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+            // 이전 달 여백 패딩
+            for (let i = 0; i < firstDayIndex; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = "p-1.5";
+                daysContainer.appendChild(emptyCell);
+            }
+
+            // 이번 달 날짜 그리기
+            for (let day = 1; day <= lastDate; day++) {
+                const dayStr = `${currentYear}-${(currentMonth + 1).toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+                
+                const btn = document.createElement('button');
+                btn.className = "p-1.5 rounded-xl text-xs font-bold hover:bg-pink-100 flex flex-col items-center justify-between min-h-[46px] transition relative border border-transparent";
+                
+                const dayNumSpan = document.createElement('span');
+                dayNumSpan.innerText = day;
+                btn.appendChild(dayNumSpan);
+
+                // 요일별 글자색 분기
+                const dayOfWeek = (firstDayIndex + day - 1) % 7;
+                if (dayOfWeek === 0) {
+                    dayNumSpan.className = "text-red-400";
+                } else if (dayOfWeek === 6) {
+                    dayNumSpan.className = "text-blue-400";
+                } else {
+                    dayNumSpan.className = "text-gray-700";
+                }
+
+                // 해당 날짜에 저장된 코스 일정이 있을 때 배지 표기
+                if (allTimelines[dayStr] && allTimelines[dayStr].length > 0) {
+                    const badge = document.createElement('span');
+                    badge.className = "text-[9px] text-pink-500 font-extrabold flex items-center justify-center gap-0.5 mt-0.5 bg-pink-50 px-1 rounded border border-pink-100";
+                    badge.innerHTML = `❤️${allTimelines[dayStr].length}`;
+                    btn.appendChild(badge);
+                    btn.classList.add('border-pink-200');
+                } else {
+                    const dot = document.createElement('span');
+                    dot.className = "text-[10px] text-transparent";
+                    dot.innerText = ".";
+                    btn.appendChild(dot);
+                }
+
+                // 현재 선택된 날짜 하이라이팅
+                if (dayStr === selectedDate) {
+                    btn.classList.add('bg-pink-500', 'text-white', 'hover:bg-pink-600', 'shadow-sm');
+                    dayNumSpan.className = "text-white";
+                    const badge = btn.querySelector('span:last-child');
+                    if (badge && badge.classList.contains('text-pink-500')) {
+                        badge.classList.remove('bg-pink-50', 'text-pink-500');
+                        badge.classList.add('bg-white/20', 'text-white');
+                    }
+                }
+
+                btn.onclick = () => selectDateHandler(dayStr);
+                daysContainer.appendChild(btn);
+            }
+        }
+
+        function prevMonth() {
+            currentMonth--;
+            if (currentMonth < 0) {
+                currentMonth = 11;
+                currentYear--;
+            }
+            renderCalendar();
+        }
+
+        function nextMonth() {
+            currentMonth++;
+            if (currentMonth > 11) {
+                currentMonth = 0;
+                currentYear++;
+            }
+            renderCalendar();
+        }
+
+        function selectDateHandler(dateStr) {
+            selectedDate = dateStr;
+            document.getElementById('selected-date-display').innerText = dateStr;
+            document.getElementById('timeline-date-title').innerText = dateStr;
+            
+            // 기존 AI 팁박스 숨기기
+            document.getElementById('ai-tip-box').classList.add('hidden');
+
+            // 이 날짜 전용으로 설정해둔 방문 지역 로드
+            loadDateSpecificRegion();
+
+            renderCalendar();
+            updateTimelineUI();
+            showToast(`📅 ${dateStr} 일정 코스로 전환합니다.`);
+        }
+
+        // 일자별 방문 지역 로드 및 동기화
+        function loadDateSpecificRegion() {
+            const regionInputForDate = document.getElementById('target-region-for-date');
+            if (dateRegions[selectedDate]) {
+                regionInputForDate.value = dateRegions[selectedDate];
+                // 왼쪽 패널 검색창도 동기화
+                document.getElementById('region-input').value = dateRegions[selectedDate];
+                searchRegionPlaces();
+            } else {
+                regionInputForDate.value = '';
+            }
+        }
+
+        // 방문 지역 적었을 때 실시간 저장
+        function saveCurrentDateRegion() {
+            const regionVal = document.getElementById('target-region-for-date').value.trim();
+            if (regionVal) {
+                dateRegions[selectedDate] = regionVal;
+                // 왼쪽 지역 패널도 맞춤 연계
+                document.getElementById('region-input').value = regionVal;
+                searchRegionPlaces();
+            } else {
+                delete dateRegions[selectedDate];
+            }
+        }
+
+        // ================= AI 원클릭 코스 자동 빌드 엔진 =================
+        function autoGenerateCourseByAI() {
+            const regionVal = document.getElementById('target-region-for-date').value.trim();
+            if (!regionVal) {
+                showToast("⚠️ 가고자 하는 지역을 먼저 입력해 주세요!", "🍿");
+                return;
+            }
+
+            // 실시간 지역 저장
+            dateRegions[selectedDate] = regionVal;
+
+            // 1. 해당 지역의 장소 검색
+            let candidates = PRESET_PLACES.filter(place => {
+                return place.region.toLowerCase().includes(regionVal.toLowerCase()) || 
+                       regionVal.toLowerCase().includes(place.region.toLowerCase());
+            });
+
+            // 2. 검색어가 아예 신규 지역이면 즉석 절차 생성 엔진 가동
+            if (candidates.length === 0) {
+                candidates = generateProceduralPlaces(regionVal);
+            }
+
+            // 3. 다양한 카테고리를 골고루 섞어 3~4개 우수 스팟 엄선
+            let selectedList = [];
+            const categoriesOrder = ["🌳 산책/풍경", "☕ 카페", "🍽️ 식사", "🎬 문화/체험"];
+            
+            // 순서에 맞춰서 중복되지 않게 최대한 1개씩 선별
+            categoriesOrder.forEach(cat => {
+                const match = candidates.find(c => c.category === cat && !selectedList.some(s => s.id === c.id));
+                if (match) {
+                    selectedList.push(match);
+                }
+            });
+
+            // 개수가 모자라면 남는 거 아무거나 추가 수급 (최대 4개)
+            if (selectedList.length < 4) {
+                candidates.forEach(c => {
+                    if (selectedList.length < 4 && !selectedList.some(s => s.id === c.id)) {
+                        selectedList.push(c);
+                    }
+                });
+            }
+
+            // 4. 시간대 배정 (12:00, 14:30, 17:00, 19:30 순서 배치)
+            const targetTimes = ["12:00", "14:30", "17:00", "19:30"];
+            
+            // 진행 흐름 자연스럽게 재배치 (식사/카페/산책 시간 배합)
+            const getPriority = (category) => {
+                if (category.includes("산책") || category.includes("풍경")) return 1;
+                if (category.includes("체험") || category.includes("문화")) return 2;
+                if (category.includes("식사")) return 3;
+                if (category.includes("카페")) return 4;
+                return 5;
+            };
+            selectedList.sort((a, b) => getPriority(a.category) - getPriority(b.category));
+
+            // 최종 타임라인 적용할 배열 제작
+            const finalizedTimeline = selectedList.map((item, idx) => {
+                return {
+                    ...item,
+                    time: targetTimes[idx] || "12:00"
+                };
+            });
+
+            // 마스터 타임라인에 삽입
+            allTimelines[selectedDate] = finalizedTimeline;
+
+            // UI 일제 업데이트
+            updateTimelineUI();
+            renderCalendar();
+            generateRecommendations();
+
+            // AI 가이드 멘트 표출
+            const aiTip = `${regionVal}의 특색을 살린 알찬 하루 동선을 완성했습니다! ${finalizedTimeline[0].name}에서 시작하여 ${finalizedTimeline[finalizedTimeline.length-1].name}로 마무리되는 완벽한 타임트랙 코스입니다. 행복한 추억 만드세요! 💕`;
+            document.getElementById('ai-tip-text').innerText = aiTip;
+            document.getElementById('ai-tip-box').classList.remove('hidden');
+
+            showToast(`🪄 AI가 ${regionVal} 맞춤 데이트 코스를 풀설계했습니다!`);
+        }
+
+        // ================= 지역 기반 스마트 검색 및 추천 매커니즘 =================
+        
+        // 검색 태그 간편 클릭 대응
+        function selectQuickRegion(regionName) {
+            document.getElementById('region-input').value = regionName;
+            
+            // 일자별 설정 지역에도 동기화 적용
+            document.getElementById('target-region-for-date').value = regionName;
+            dateRegions[selectedDate] = regionName;
+
+            // 태그 선택 시 시각적 액티브 반영
+            const tags = document.querySelectorAll('.region-tag');
+            tags.forEach(tag => {
+                if (tag.innerText.includes(regionName)) {
+                    tag.classList.add('bg-pink-500', 'text-white');
+                    tag.classList.remove('bg-pink-50', 'text-pink-600');
+                } else {
+                    tag.classList.remove('bg-pink-500', 'text-white');
+                    tag.classList.add('bg-pink-50', 'text-pink-600');
+                }
+            });
+
+            searchRegionPlaces();
+        }
+
+        // 인풋 타이핑 시 실시간 트리거 (타자 칠때마다 바로 갱신)
+        function handleRegionChange() {
+            searchRegionPlaces();
+        }
+
+        // 지역 검색에 따른 플레이스풀 탐색
+        function searchRegionPlaces() {
+            const regionVal = document.getElementById('region-input').value.trim();
+            const targetTitle = document.getElementById('target-region-title');
+            
+            if (!regionVal) {
+                targetTitle.innerText = "전체";
+            } else {
+                targetTitle.innerText = regionVal;
+            }
+
+            generateRecommendations();
+        }
+
+        // 로컬 데이터베이스 또는 "절차적 생성 엔진"을 이용해 완벽 추천 카드 생성
+        function generateRecommendations() {
+            const listContainer = document.getElementById('recommendation-list');
+            listContainer.innerHTML = '';
+
+            const regionVal = document.getElementById('region-input').value.trim() || "성수";
+            const selectedMood = document.getElementById('mood-filter').value;
+            const selectedBudget = document.getElementById('budget-filter').value;
+
+            // 1차 필터링: 로컬 데이터베이스 검색
+            let results = PRESET_PLACES.filter(place => {
+                return place.region.toLowerCase().includes(regionVal.toLowerCase()) || 
+                       regionVal.toLowerCase().includes(place.region.toLowerCase());
+            });
+
+            // 2차 필터링: 만약 데이터베이스에 검색 결과가 전혀 없으면 AI 가상 절차적 장소 생성기 가동!
+            if (results.length === 0 && regionVal.length > 0) {
+                results = generateProceduralPlaces(regionVal);
+            }
+
+            // 3차 분위기 및 비용 상세 필터
+            if (selectedMood !== 'all') {
+                results = results.filter(p => p.mood === selectedMood);
+            }
+            if (selectedBudget !== 'all') {
+                results = results.filter(p => p.budget === selectedBudget);
+            }
+
+            document.getElementById('recommend-count').innerText = `${results.length}개 탐색`;
+
+            if (results.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="text-center py-12 text-gray-400 text-xs">
+                        <p class="font-bold">선택하신 세부 분위기/비용 조건에 맞는 곳이 없습니다.</p>
+                        <p class="mt-1">필터 조건을 재조정해보시거나 하단에서 직접 등록해보세요!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const currentDayList = allTimelines[selectedDate] || [];
+
+            results.forEach(place => {
+                // 이미 타임라인에 등록 완료되었는지 체크
+                const isAlreadyIn = currentDayList.some(item => item.id === place.id);
+                const actionBtn = isAlreadyIn 
+                    ? `<button class="bg-gray-100 text-gray-400 px-3 py-1.5 rounded-lg text-xs font-black cursor-not-allowed" disabled><i class="fa-solid fa-check"></i> 추가됨</button>`
+                    : `<button onclick="addToTimeline(${place.id}, '${escapeHtml(JSON.stringify(place))}')" class="bg-pink-100 text-pink-600 hover:bg-pink-200 px-3 py-1.5 rounded-lg text-xs font-black transition flex items-center gap-1"><i class="fa-solid fa-plus"></i> 담기</button>`;
+
+                const cardHtml = `
+                    <div class="p-3.5 bg-gray-50 rounded-xl border border-gray-100 hover:border-pink-200 hover:bg-pink-50/20 transition duration-200 flex items-start justify-between gap-2.5 animate-fade-in">
+                        <div class="flex-grow min-w-0">
+                            <div class="flex items-center gap-1.5 mb-1 flex-wrap">
+                                <span class="bg-white px-2 py-0.5 rounded-md border text-[10px] text-gray-500 font-semibold">${place.category}</span>
+                                <span class="text-[10px] text-pink-500 font-black">${place.cost.toLocaleString()}원</span>
+                                <span class="text-[9px] text-gray-400 font-bold bg-gray-200/50 px-1 rounded">📍 ${place.region}</span>
+                            </div>
+                            <h4 class="font-extrabold text-gray-800 text-sm truncate">${place.name}</h4>
+                            <p class="text-[11px] text-gray-400 mt-0.5 line-clamp-1">${place.desc}</p>
+                        </div>
+                        <div class="flex-shrink-0 self-center">
+                            ${actionBtn}
+                        </div>
+                    </div>
+                `;
+                listContainer.insertAdjacentHTML('beforeend', cardHtml);
+            });
+        }
+
+        // 데이터가 없는 지역을 사용자가 입력했을 때 즉석에서 장소를 만들어주는 지능형 템플릿 생성 엔진
+        function generateProceduralPlaces(regionName) {
+            return [
+                {
+                    id: `gen-1-${regionName}`,
+                    name: `${regionName} 감성 레트로 다이닝`,
+                    category: "🍽️ 식사",
+                    mood: "romantic",
+                    budget: "mid",
+                    cost: 38000,
+                    desc: `${regionName}에서 입소문을 타기 시작한 은은한 분위기와 특선 파스타가 있는 맛집`,
+                    link: `https://map.kakao.com/?q=${encodeURIComponent(regionName + ' 맛집')}`,
+                    region: regionName
+                },
+                {
+                    id: `gen-2-${regionName}`,
+                    name: `${regionName} 햇살 가득 온실 카페`,
+                    category: "☕ 카페",
+                    mood: "healing",
+                    budget: "cheap",
+                    cost: 16000,
+                    desc: `따스한 야외 햇살을 품은 초록 정원 속 달달한 크림 아인슈페너 전문점`,
+                    link: `https://map.kakao.com/?q=${encodeURIComponent(regionName + ' 카페')}`,
+                    region: regionName
+                },
+                {
+                    id: `gen-3-${regionName}`,
+                    name: `${regionName} 자연 힐링 호수 산책로`,
+                    category: "🌳 산책/풍경",
+                    mood: "healing",
+                    budget: "cheap",
+                    cost: 0,
+                    desc: `푸른 산과 수평선이 맞닿는 수변 데크길을 도란도란 속삭이며 산책하는 시간`,
+                    link: `https://map.kakao.com/?q=${encodeURIComponent(regionName + ' 가볼만한곳')}`,
+                    region: regionName
+                },
+                {
+                    id: `gen-4-${regionName}`,
+                    name: `${regionName} 감성 흑백 사진관`,
+                    category: "🎬 문화/체험",
+                    mood: "romantic",
+                    budget: "cheap",
+                    cost: 20000,
+                    desc: `스스로 셔터를 누르고 소중한 이 순간을 오랫동안 간직할 흑백 아날로그 인화 클래스`,
+                    link: `https://map.kakao.com/?q=${encodeURIComponent(regionName + ' 사진관')}`,
+                    region: regionName
+                },
+                {
+                    id: `gen-5-${regionName}`,
+                    name: `${regionName} 핸드메이드 반지 공방`,
+                    category: "🎬 문화/체험",
+                    mood: "romantic",
+                    budget: "expensive",
+                    cost: 75000,
+                    desc: "서로를 위해 망치질을 해가며 직접 은반지를 제작하고 각인하는 세상 유일의 체험",
+                    link: `https://map.kakao.com/?q=${encodeURIComponent(regionName + ' 공방')}`,
+                    region: regionName
+                },
+                {
+                    id: `gen-6-${regionName}`,
+                    name: `${regionName} 야경 테라스 루프탑 라운지`,
+                    category: "🍽️ 식사",
+                    mood: "romantic",
+                    budget: "expensive",
+                    cost: 80000,
+                    desc: `황홀한 불빛이 흐르는 전경을 배경으로 와인이나 칵테일을 기울이는 프라이빗 다이닝`,
+                    link: `https://map.kakao.com/?q=${encodeURIComponent(regionName + ' 야경')}`,
+                    region: regionName
+                },
+                {
+                    id: `gen-7-${regionName}`,
+                    name: `${regionName} 실내 레이저 서바이벌 태그`,
+                    category: "🎬 문화/체험",
+                    mood: "active",
+                    budget: "cheap",
+                    cost: 18000,
+                    desc: "네온 레이저 불빛 아래 숨막히는 은폐와 엄폐로 전율을 즐기는 액티브 게임",
+                    link: `https://map.kakao.com/?q=${encodeURIComponent(regionName + ' 서바이벌')}`,
+                    region: regionName
+                },
+                {
+                    id: `gen-8-${regionName}`,
+                    name: `${regionName} 로컬 베이커리 빵지순례`,
+                    category: "☕ 카페",
+                    mood: "healing",
+                    budget: "cheap",
+                    cost: 14000,
+                    desc: `이 지역에 오면 꼭 가야하는 시그니처 시오빵과 구움과자가 넘치는 빵 맛집`,
+                    link: `https://map.kakao.com/?q=${encodeURIComponent(regionName + ' 빵집')}`,
+                    region: regionName
+                }
+            ];
+        }
+
+        // HTML 문자열 이스케이프 유틸리티
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // ================= 타임라인 액션 및 코스 조절 =================
+
+        // 선택한 날짜의 데이트 타임라인에 특정 장소 추가
+        function addToTimeline(placeId, rawPlaceJson) {
+            let placeObj;
+            try {
+                // 이스케이프 디코딩 후 파싱
+                const decoded = rawPlaceJson.replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+                placeObj = JSON.parse(decoded);
+            } catch (e) {
+                // 직접 데이터 풀에서 탐색 백업
+                placeObj = PRESET_PLACES.find(p => p.id === placeId);
+            }
+
+            if (!placeObj) return;
+
+            if (!allTimelines[selectedDate]) {
+                allTimelines[selectedDate] = [];
+            }
+
+            const dayList = allTimelines[selectedDate];
+
+            // 중복 배치 체크
+            if (dayList.some(item => item.id == placeId)) return;
+
+            // 시간 추천 오토 계산 (추가한 순서대로 기본 2시간 단위 점프)
+            let hour = 11 + (dayList.length * 2);
+            if (hour >= 24) hour = hour - 12;
+            const timeStr = `${hour.toString().padStart(2, '0')}:00`;
+
+            dayList.push({
+                ...placeObj,
+                time: timeStr
+            });
+
+            updateTimelineUI();
+            generateRecommendations();
+            renderCalendar(); // 달력 하트 및 개수 뱃지 갱신
+            showToast(`✨ [${selectedDate}] 코스에 장소가 담겼습니다.`);
+        }
+
+        // 수동 커스텀 장소 추가
+        function addCustomPlace() {
+            const name = document.getElementById('custom-name').value.trim();
+            const category = document.getElementById('custom-category').value;
+            const costVal = document.getElementById('custom-cost').value;
+            const cost = costVal ? parseInt(costVal) : 0;
+            const currentRegion = document.getElementById('region-input').value.trim() || "자유지역";
+
+            if (!name) {
+                showToast("⚠️ 장소명을 입력해 주세요!", "🍿");
+                return;
+            }
+
+            if (!allTimelines[selectedDate]) {
+                allTimelines[selectedDate] = [];
+            }
+
+            const dayList = allTimelines[selectedDate];
+            const tempId = Date.now(); // 커스텀 장소 전용 ID
+
+            let hour = 11 + (dayList.length * 2);
+            if (hour >= 24) hour = hour - 12;
+            const timeStr = `${hour.toString().padStart(2, '0')}:00`;
+
+            const customPlace = {
+                id: tempId,
+                name: name,
+                category: category,
+                cost: cost,
+                desc: "우리가 직접 발굴하고 적어둔 일과",
+                link: `https://map.kakao.com/?q=${encodeURIComponent(name)}`,
+                region: currentRegion,
+                time: timeStr
+            };
+
+            dayList.push(customPlace);
+            updateTimelineUI();
+            renderCalendar();
+
+            document.getElementById('custom-name').value = '';
+            document.getElementById('custom-cost').value = '';
+            showToast("🎨 나만의 장소가 일정지에 등재되었습니다!");
+        }
+
+        // 코스에서 장소 제거
+        function removeFromTimeline(placeId) {
+            if (!allTimelines[selectedDate]) return;
+
+            allTimelines[selectedDate] = allTimelines[selectedDate].filter(item => item.id != placeId);
+            
+            if (allTimelines[selectedDate].length === 0) {
+                delete allTimelines[selectedDate];
+            }
+
+            updateTimelineUI();
+            generateRecommendations();
+            renderCalendar();
+            showToast("🗑️ 코스에서 제외하였습니다.", "👉");
+        }
+
+        // 일정 방문 예정 시각 변경
+        function changeTime(placeId, newTime) {
+            const dayList = allTimelines[selectedDate];
+            if (!dayList) return;
+
+            const target = dayList.find(item => item.id == placeId);
+            if (target) {
+                target.time = newTime;
+            }
+        }
+
+        // 예상 지출 수정
+        function changeCost(placeId, newCost) {
+            const dayList = allTimelines[selectedDate];
+            if (!dayList) return;
+
+            const target = dayList.find(item => item.id == placeId);
+            if (target) {
+                target.cost = isNaN(parseInt(newCost)) ? 0 : parseInt(newCost);
+                updateBudgetSummaryOnly();
+            }
+        }
+
+        // 예산 합계만 갱신
+        function updateBudgetSummaryOnly() {
+            const dayList = allTimelines[selectedDate] || [];
+            let total = 0;
+            dayList.forEach(item => {
+                total += item.cost;
+            });
+            document.getElementById('total-cost').innerText = `${total.toLocaleString()}원`;
+            document.getElementById('modal-total-cost').innerText = `${total.toLocaleString()}원`;
+        }
+
+        // ================= 타임라인 마스터 드로잉 & 드래그 앤 드롭 =================
+        function updateTimelineUI() {
+            const emptyHint = document.getElementById('timeline-empty');
+            const timelineList = document.getElementById('timeline-list');
+            const mapAndSummary = document.getElementById('map-and-summary');
+
+            const dayList = allTimelines[selectedDate] || [];
+
+            if (dayList.length === 0) {
+                emptyHint.classList.remove('hidden');
+                timelineList.classList.add('hidden');
+                mapAndSummary.classList.add('hidden');
+                return;
+            }
+
+            emptyHint.classList.add('hidden');
+            timelineList.classList.remove('hidden');
+            mapAndSummary.classList.remove('hidden');
+
+            timelineList.innerHTML = '';
+
+            dayList.forEach((place, index) => {
+                const itemHtml = `
+                    <div class="timeline-item flex items-start gap-4 p-4 bg-white border border-gray-100 hover:border-pink-300 rounded-2xl relative shadow-sm group transition-all duration-300" 
+                         draggable="true" 
+                         data-id="${place.id}"
+                         ondragstart="handleDragStart(event)" 
+                         ondragover="handleDragOver(event)" 
+                         onondragenter="handleDragEnter(event)"
+                         onleave="handleDragLeave(event)"
+                         ondrop="handleDrop(event)" 
+                         ondragend="handleDragEnd(event)">
+                        
+                        <!-- 스텝 가이드 및 연결선 -->
+                        <div class="flex flex-col items-center">
+                            <span class="w-8 h-8 rounded-full bg-gradient-to-br from-pink-500 to-rose-400 text-white flex items-center justify-center font-black text-xs shadow-md fancy-font">
+                                ${index + 1}
+                            </span>
+                            ${index !== dayList.length - 1 ? `<div class="w-0.5 h-20 bg-pink-100/80 my-1 border-dashed"></div>` : ''}
+                        </div>
+
+                        <!-- 내용 그리드 -->
+                        <div class="flex-grow grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                            <!-- 시간 배정 -->
+                            <div class="md:col-span-3">
+                                <label class="block text-[10px] text-gray-400 font-bold mb-1">방문 일정 시각</label>
+                                <div class="flex items-center gap-1">
+                                    <i class="fa-regular fa-clock text-pink-400 text-xs"></i>
+                                    <input type="time" value="${place.time}" onchange="changeTime(${place.id}, this.value)" class="text-xs bg-gray-50 border border-gray-100 p-1.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-pink-300 font-bold text-gray-700">
+                                </div>
+                            </div>
+
+                            <!-- 주요 세부 정보 -->
+                            <div class="md:col-span-6">
+                                <div class="flex items-center gap-2 mb-0.5">
+                                    <span class="text-[10px] font-bold text-pink-500">${place.category}</span>
+                                    <span class="text-[9px] text-gray-400 font-medium bg-gray-100 px-1 rounded">📍 ${place.region}</span>
+                                    <a href="${place.link}" target="_blank" class="text-[10px] text-blue-400 hover:underline flex items-center gap-0.5 ml-1">
+                                        <i class="fa-solid fa-arrow-up-right-from-square"></i> 길찾기
+                                    </a>
+                                </div>
+                                <h4 class="font-extrabold text-gray-800 text-sm flex items-center gap-1.5">
+                                    ${place.name}
+                                </h4>
+                                <p class="text-xs text-gray-400 mt-1 line-clamp-1">${place.desc}</p>
+                            </div>
+
+                            <!-- 비용 관리 -->
+                            <div class="md:col-span-3">
+                                <label class="block text-[10px] text-gray-400 font-bold mb-1">예상 지출(원)</label>
+                                <input type="number" value="${place.cost}" oninput="changeCost(${place.id}, this.value)" class="w-full text-xs font-bold text-gray-700 bg-gray-50 border border-gray-100 p-1.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-pink-300">
+                            </div>
+                        </div>
+
+                        <!-- 제거 버튼 -->
+                        <button onclick="removeFromTimeline(${place.id})" class="absolute top-4 right-4 text-gray-300 hover:text-rose-500 transition duration-200">
+                            <i class="fa-regular fa-circle-xmark text-lg"></i>
+                        </button>
+
+                        <!-- 드래그 핸들 드로잉 -->
+                        <div class="absolute right-4 bottom-4 text-gray-300 cursor-move opacity-0 group-hover:opacity-100 transition duration-200" title="드래그로 순서 변경">
+                            <i class="fa-solid fa-bars text-sm"></i>
+                        </div>
+                    </div>
+                `;
+                timelineList.insertAdjacentHTML('beforeend', itemHtml);
+            });
+
+            updateBudgetSummaryOnly();
+            drawRouteMap();
+        }
+
+        // 드래그앤드롭 콜백 정의
+        function handleDragStart(e) {
+            dragSrcEl = e.currentTarget;
+            e.currentTarget.style.opacity = '0.4';
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', e.currentTarget.getAttribute('data-id'));
+        }
+
+        function handleDragOver(e) {
+            if (e.preventDefault) e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            return false;
+        }
+
+        function handleDragEnter(e) {
+            e.currentTarget.classList.add('border-pink-300', 'bg-pink-50/10');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('border-pink-300', 'bg-pink-50/10');
+        }
+
+        function handleDrop(e) {
+            e.stopPropagation();
+            e.preventDefault();
+
+            const targetItem = e.currentTarget;
+            const targetId = targetItem.getAttribute('data-id');
+            const dragId = e.dataTransfer.getData('text/plain');
+
+            const dayList = allTimelines[selectedDate];
+
+            if (dragId !== targetId && dayList) {
+                const dragIndex = dayList.findIndex(item => item.id == dragId);
+                const targetIndex = dayList.findIndex(item => item.id == targetId);
+
+                const temp = dayList[dragIndex];
+                dayList.splice(dragIndex, 1);
+                dayList.splice(targetIndex, 0, temp);
+
+                updateTimelineUI();
+                showToast("🔄 동선 배치가 부드럽게 재배열되었습니다!");
+            }
+        }
+
+        function handleDragEnd(e) {
+            e.currentTarget.style.opacity = '1';
+            const items = document.querySelectorAll('.timeline-item');
+            items.forEach(item => {
+                item.classList.remove('border-pink-300', 'bg-pink-50/10');
+            });
+        }
+
+        // ================= SVG 노선 맵 시각화 드로잉 =================
+        function drawRouteMap() {
+            const svg = document.getElementById('route-map');
+            svg.innerHTML = '';
+
+            const dayList = allTimelines[selectedDate] || [];
+            if (dayList.length === 0) return;
+
+            const width = svg.clientWidth || 300;
+            const height = svg.clientHeight || 128;
+            const len = dayList.length;
+
+            let coords = [];
+            
+            if (len === 1) {
+                coords.push({ x: width / 2, y: height / 2 });
+            } else {
+                for (let i = 0; i < len; i++) {
+                    const x = 50 + (i * ((width - 100) / (len - 1)));
+                    const y = height / 2 + (Math.sin(i * 1.5) * 30);
+                    coords.push({ x, y });
+                }
+            }
+
+            // 경로 선 그리기
+            if (len > 1) {
+                let pathD = `M ${coords[0].x} ${coords[0].y}`;
+                for (let i = 1; i < len; i++) {
+                    pathD += ` L ${coords[i].x} ${coords[i].y}`;
+                }
+
+                const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                path.setAttribute("d", pathD);
+                path.setAttribute("fill", "none");
+                path.setAttribute("stroke", "#f472b6");
+                path.setAttribute("stroke-width", "3");
+                path.setAttribute("stroke-dasharray", "6,6");
+                svg.appendChild(path);
+            }
+
+            // 노드 서클 및 순서 번호 마커 그리기
+            coords.forEach((coord, i) => {
+                const item = dayList[i];
+                const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+
+                const glow = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                glow.setAttribute("cx", coord.x);
+                glow.setAttribute("cy", coord.y);
+                glow.setAttribute("r", "12");
+                glow.setAttribute("fill", "#fbcfe8");
+                glow.setAttribute("opacity", "0.6");
+                group.appendChild(glow);
+
+                const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                circle.setAttribute("cx", coord.x);
+                circle.setAttribute("cy", coord.y);
+                circle.setAttribute("r", "8");
+                circle.setAttribute("fill", "#ec4899");
+                group.appendChild(circle);
+
+                const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                text.setAttribute("x", coord.x);
+                text.setAttribute("y", coord.y + 4);
+                text.setAttribute("font-size", "10");
+                text.setAttribute("font-weight", "bold");
+                text.setAttribute("fill", "#ffffff");
+                text.setAttribute("text-anchor", "middle");
+                text.textContent = i + 1;
+                group.appendChild(text);
+
+                const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                label.setAttribute("x", coord.x);
+                const labelY = (i % 2 === 0) ? coord.y - 18 : coord.y + 24;
+                label.setAttribute("y", labelY);
+                label.setAttribute("font-size", "9");
+                label.setAttribute("font-weight", "bold");
+                label.setAttribute("fill", "#374151");
+                label.setAttribute("text-anchor", "middle");
+                
+                const displayName = item.name.length > 7 ? item.name.substring(0, 6) + '..' : item.name;
+                label.textContent = displayName;
+                group.appendChild(label);
+
+                svg.appendChild(group);
+            });
+        }
+
+        // ================= 공유 모달 및 클립보드 복사 유틸 =================
+        function copyToClipboard() {
+            const dayList = allTimelines[selectedDate] || [];
+            if (dayList.length === 0) {
+                showToast("⚠️ 공유할 장소를 먼저 일일 일정표에 담은 후 시도해주세요!", "📢");
+                return;
+            }
+
+            const title = document.getElementById('course-title').value;
+            let shareText = `💕 [우리가 그리는 소중한 데이트 지도] 💕\n\n📅 데이트날짜: ${selectedDate}\n📌 코스제목: ${title}\n\n`;
+
+            dayList.forEach((item, index) => {
+                shareText += `${index + 1}️⃣ [${item.time}] ${item.name} (${item.category})\n`;
+                shareText += `   * 예상경비: ${item.cost.toLocaleString()}원\n`;
+                shareText += `   * 길찾기링크: ${item.link}\n\n`;
+            });
+
+            let totalCost = 0;
+            dayList.forEach(i => totalCost += i.cost);
+            shareText += `💰 하루 예상 총 지출: ${totalCost.toLocaleString()}원\n`;
+            shareText += `✨ 예쁘고 설레는 마음 그대로 안고 만나자!`;
+
+            const textarea = document.createElement("textarea");
+            textarea.value = shareText;
+            textarea.style.position = "fixed";
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast("📋 완벽한 데이트 요약본이 클립보드에 복사되었습니다!", "🚀");
+            } catch (err) {
+                showToast("⚠️ 복사에 일시 실패했습니다.", "❌");
+            }
+
+            document.body.removeChild(textarea);
+        }
+
+        function openShareModal() {
+            const dayList = allTimelines[selectedDate] || [];
+            if (dayList.length === 0) {
+                showToast("⚠️ 담긴 코스가 없으면 공유 카드를 생성해낼 수 없습니다.", "😢");
+                return;
+            }
+
+            const modal = document.getElementById('share-modal');
+            const previewContainer = document.getElementById('modal-timeline-preview');
+            const titleInput = document.getElementById('course-title').value;
+            
+            document.getElementById('modal-card-title').innerText = titleInput;
+            document.getElementById('modal-card-date').innerText = `📅 ${selectedDate}`;
+            previewContainer.innerHTML = '';
+
+            dayList.forEach((item, index) => {
+                const element = `
+                    <div class="flex items-center gap-2.5 bg-white/70 backdrop-blur-sm px-3 py-2 rounded-xl border border-pink-100/50">
+                        <span class="text-xs bg-pink-400 text-white font-black w-5 h-5 rounded-full flex items-center justify-center">${index + 1}</span>
+                        <div class="flex-grow min-w-0 text-left">
+                            <h5 class="text-xs font-bold text-gray-800 truncate">${item.name}</h5>
+                            <p class="text-[9px] text-gray-400 font-semibold">${item.time} | ${item.category}</p>
+                        </div>
+                    </div>
+                `;
+                previewContainer.insertAdjacentHTML('beforeend', element);
+            });
+
+            updateBudgetSummaryOnly();
+            modal.classList.remove('hidden');
+        }
+
+        function closeShareModal() {
+            document.getElementById('share-modal').classList.add('hidden');
+            document.getElementById('alert-msg').classList.add('hidden');
+        }
+
+        function saveAsImageMock() {
+            document.getElementById('alert-msg').classList.remove('hidden');
+            showToast("🎁 공유 일정 이미지가 생성 보관되었습니다!", "💌");
+            setTimeout(() => {
+                closeShareModal();
+            }, 1300);
+        }
+
+        // ================= 커스텀 모달 제어 (confirm 완전 제거) =================
+        function openResetModal() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+        }
+
+        function executeResetAll() {
+            allTimelines = {};
+            dateRegions = {};
+            selectedDate = "2026-06-25";
+            
+            document.getElementById('selected-date-display').innerText = selectedDate;
+            document.getElementById('timeline-date-title').innerText = selectedDate;
+            document.getElementById('ai-tip-box').classList.add('hidden');
+            document.getElementById('region-input').value = '성수';
+            document.getElementById('target-region-for-date').value = '';
+
+            initCalendar();
+            updateTimelineUI();
+            generateRecommendations();
+            closeResetModal();
+            showToast("✨ 플래너가 초기 상태로 깨끗이 정돈되었습니다.");
+        }
+
+        // ================= 토스트 라이브러리 =================
+        function showToast(message, icon = "💖") {
+            const toast = document.getElementById('toast');
+            const toastIcon = document.getElementById('toast-icon');
+            const toastText = document.getElementById('toast-text');
+
+            toastIcon.innerText = icon;
+            toastText.innerText = message;
+
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none');
+                toast.classList.remove('opacity-100');
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
